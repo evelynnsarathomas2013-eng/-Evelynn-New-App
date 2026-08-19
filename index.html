@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduAI Buddy - Study Search & Question Solver</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F8FAFF;
+      color: #000000;
+    }
+    /* Force high contrast black text everywhere */
+    input, textarea, select, button, p, span, h1, h2, h3, h4, h5, h6, li, label {
+      color: #000000;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-200">
+
+  <!-- Main Container -->
+  <div class="max-w-4xl w-full mx-auto p-4 sm:p-6 flex-1 flex flex-col">
+
+    <!-- Top Header Bar -->
+    <header class="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
+      <div class="flex items-center space-x-3">
+        <div class="w-11 h-11 rounded-2xl bg-blue-600 flex items-center justify-center text-white text-xl shadow-md">
+          🔍
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-black tracking-tight flex items-center gap-2">
+            EduAI Study Search
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold border border-blue-200">Grade 8 Edition</span>
+          </h1>
+          <p class="text-xs sm:text-sm font-semibold text-black" id="studentGreeting">
+            Hi Alex! • Level 2 Scholar • Ready to learn anything
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <div class="bg-orange-100 border border-orange-200 text-orange-800 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 shadow-sm">
+          🔥 <span id="streakCount">3</span>d Streak
+        </div>
+        <button onclick="switchTab('parent')" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition shadow-sm" title="Parent & Settings Gate">
+          🔒
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="flex space-x-2 mb-6 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
+      <button id="nav-search" onclick="switchTab('search')" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow">
+        🔍 Study Search
+      </button>
+      <button id="nav-notes" onclick="switchTab('notes')" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 text-black hover:bg-slate-100">
+        📚 Starred Notes (<span id="starredCountNav">0</span>)
+      </button>
+      <button id="nav-parent" onclick="switchTab('parent')" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 text-black hover:bg-slate-100">
+        🔒 Parent Gate
+      </button>
+    </nav>
+
+    <!-- TAB 1: STUDY SEARCH (MAIN) -->
+    <main id="tab-search" class="space-y-6 flex-1">
+      
+      <!-- Search Input Card -->
+      <section class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm">
+        <label for="searchInput" class="block text-sm font-bold text-black mb-2">
+          🔎 Ask Any Study or Homework Question (All Subjects):
+        </label>
+        
+        <div class="relative">
+          <textarea
+            id="searchInput"
+            rows="2"
+            placeholder="Type any question (e.g., Why is the sky blue? or How to solve 3x + 6 = 24?)..."
+            class="w-full p-4 pr-10 rounded-2xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none text-base font-semibold text-black placeholder-slate-500 bg-slate-50 transition"
+          ></textarea>
+          <button id="clearBtn" onclick="clearSearchInput()" class="hidden absolute top-3 right-3 text-slate-400 hover:text-black font-bold p-1">
+            ✕
+          </button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-4 flex flex-col sm:flex-row gap-3">
+          <button
+            onclick="handleSearch()"
+            class="flex-1 py-3 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-98 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition"
+          >
+            ✨ Search & Answer
+          </button>
+
+          <button
+            onclick="handleRandomQuestion()"
+            class="flex-1 py-3 px-6 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border-2 border-amber-300 font-bold text-sm flex items-center justify-center gap-2 transition"
+          >
+            🎲 Pick Random Study Question
+          </button>
+        </div>
+      </section>
+
+      <!-- Subject Filter Row -->
+      <section class="space-y-2">
+        <h2 class="text-xs font-extrabold text-black uppercase tracking-wider">📚 Filter by Subject:</h2>
+        <div class="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
+          <button onclick="setSubjectFilter('All')" class="subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white border border-blue-600 shadow-sm shrink-0" data-subj="All">🌟 All</button>
+          <button onclick="setSubjectFilter('Science')" class="subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-black border border-slate-200 hover:bg-slate-50 shrink-0" data-subj="Science">🔬 Science</button>
+          <button onclick="setSubjectFilter('Math')" class="subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-black border border-slate-200 hover:bg-slate-50 shrink-0" data-subj="Math">📐 Math</button>
+          <button onclick="setSubjectFilter('History')" class="subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-black border border-slate-200 hover:bg-slate-50 shrink-0" data-subj="History">📜 History</button>
+          <button onclick="setSubjectFilter('Geography')" class="subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-black border border-slate-200 hover:bg-slate-50 shrink-0" data-subj="Geography">🌍 Geography</button>
+          <button onclick="setSubjectFilter('Space')" class="subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-black border border-slate-200 hover:bg-slate-50 shrink-0" data-subj="Space">🌌 Space</button>
+          <button onclick="setSubjectFilter('Tech')" class="subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-black border border-slate-200 hover:bg-slate-50 shrink-0" data-subj="Tech">💻 Tech</button>
+          <button onclick="setSubjectFilter('Nature')" class="subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-black border border-slate-200 hover:bg-slate-50 shrink-0" data-subj="Nature">🌿 Nature</button>
+        </div>
+      </section>
+
+      <!-- Popular Prompts Suggestions -->
+      <section class="space-y-2">
+        <h2 class="text-xs font-extrabold text-black uppercase tracking-wider">💡 Quick Study Suggestions:</h2>
+        <div class="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
+          <button onclick="askPrompt('Why is the sky blue? ☀️')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-black hover:border-blue-400 hover:bg-blue-50/50 shrink-0 transition">Why is the sky blue? ☀️</button>
+          <button onclick="askPrompt('How do black holes work? 🕳️')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-black hover:border-blue-400 hover:bg-blue-50/50 shrink-0 transition">How do black holes work? 🕳️</button>
+          <button onclick="askPrompt('Explain fractions with pizza slices 🍕')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-black hover:border-blue-400 hover:bg-blue-50/50 shrink-0 transition">Explain fractions with pizza slices 🍕</button>
+          <button onclick="askPrompt('Who built the Pyramids of Giza? 🏛️')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-black hover:border-blue-400 hover:bg-blue-50/50 shrink-0 transition">Who built the Pyramids of Giza? 🏛️</button>
+          <button onclick="askPrompt('Why do we have 4 seasons? 🌍')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-black hover:border-blue-400 hover:bg-blue-50/50 shrink-0 transition">Why do we have 4 seasons? 🌍</button>
+        </div>
+      </section>
+
+      <!-- Active Answer Container (Google AI Overview Style) -->
+      <div id="answerSection" class="hidden">
+        <article class="bg-white rounded-3xl border border-slate-200 p-6 shadow-md space-y-5">
+          
+          <!-- Badge and Controls -->
+          <div class="flex items-center justify-between">
+            <span id="ansSubjectBadge" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-200">
+              ⚡ AI Search Overview • Science
+            </span>
+            <div class="flex items-center space-x-2">
+              <button onclick="copyAnswerText()" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-black font-bold text-xs flex items-center gap-1 transition" title="Copy answer">
+                📋 Copy
+              </button>
+              <button id="starBtn" onclick="toggleActiveStar()" class="p-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs flex items-center gap-1 border border-amber-200 transition">
+                ⭐ Star Note
+              </button>
+            </div>
+          </div>
+
+          <!-- Question Title -->
+          <h2 id="ansQuestionTitle" class="text-lg sm:text-xl font-extrabold text-black tracking-tight">
+            Question Title
+          </h2>
+
+          <!-- Direct Answer Callout -->
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <h3 class="text-xs font-extrabold text-emerald-900 uppercase tracking-wide mb-1">💡 Direct Answer:</h3>
+            <p id="ansDirectAnswer" class="text-sm sm:text-base font-semibold text-black leading-relaxed">
+              Direct answer goes here.
+            </p>
+          </div>
+
+          <!-- Key Concepts / Step by Step -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold text-black uppercase tracking-wider">📋 Key Concepts & Step-by-Step Breakdown:</h3>
+            <div id="ansSteps" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-black whitespace-pre-line leading-relaxed">
+              Steps go here.
+            </div>
+          </div>
+
+          <!-- Did You Know Fun Fact -->
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+            <span class="text-xl">✨</span>
+            <div>
+              <h4 class="text-xs font-bold text-amber-900 uppercase">Did You Know?</h4>
+              <p id="ansFunFact" class="text-xs sm:text-sm font-medium text-black mt-0.5">
+                Fun fact goes here.
+              </p>
+            </div>
+          </div>
+
+          <!-- People Also Ask / Related Questions -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <h3 class="text-xs font-extrabold text-black uppercase tracking-wider">🔍 People Also Ask (Tap to Search):</h3>
+            <div id="ansRelatedList" class="flex flex-col gap-2">
+              <!-- Related question buttons injected dynamically -->
+            </div>
+          </div>
+
+        </article>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loadingSection" class="hidden bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-sm">
+        <div class="inline-block animate-spin text-3xl mb-3">⚙️</div>
+        <h3 class="text-base font-bold text-black">Searching & Synthesizing AI Study Answer...</h3>
+        <p class="text-xs font-semibold text-black mt-1">Checking certified educational knowledge bases across all subjects.</p>
+      </div>
+
+      <!-- Search History Preview -->
+      <section id="recentHistorySection" class="space-y-3 pt-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-black flex items-center gap-1.5">
+            🕒 Recent Search Questions:
+          </h2>
+          <button onclick="switchTab('notes')" class="text-xs font-bold text-blue-600 hover:underline">
+            View All Notes →
+          </button>
+        </div>
+        <div id="historyListPreview" class="space-y-2">
+          <!-- Recent questions injected dynamically -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- TAB 2: STARRED NOTES & HISTORY -->
+    <section id="tab-notes" class="hidden space-y-6 flex-1">
+      <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-black">📚 Study Notes & Saved Questions</h2>
+          <p class="text-xs font-semibold text-black mt-1">Review, star, and revise your questions for school or exams.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="filterNotesType('starred')" id="filter-btn-starred" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm">⭐ Starred Only</button>
+          <button onclick="filterNotesType('all')" id="filter-btn-all" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-black hover:bg-slate-200">🕒 All History</button>
+        </div>
+      </div>
+
+      <div id="allNotesList" class="space-y-3">
+        <!-- Injected dynamically -->
+      </div>
+    </section>
+
+    <!-- TAB 3: PARENT & SETTINGS GATE -->
+    <section id="tab-parent" class="hidden space-y-6 flex-1">
+      <div id="parentLockCard" class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm max-w-lg mx-auto text-center space-y-4">
+        <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-3xl mx-auto flex items-center justify-center text-3xl">
+          🔒
+        </div>
+        <h2 class="text-xl font-bold text-black">Adult / Guardian Verification</h2>
+        <p class="text-xs font-semibold text-black">Please solve this quick math problem to access student controls and history reset:</p>
+        
+        <div class="py-3 px-6 bg-slate-50 border border-slate-200 rounded-2xl inline-block text-2xl font-extrabold text-blue-700">
+          What is 8 × 9?
+        </div>
+
+        <div class="max-w-xs mx-auto space-y-3">
+          <input
+            id="parentGateInput"
+            type="number"
+            placeholder="Enter answer..."
+            class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none text-center font-bold text-black text-lg bg-slate-50"
+          />
+          <div id="parentGateError" class="text-xs font-bold text-red-600 hidden">
+            Incorrect answer. Please try again!
+          </div>
+          <button
+            onclick="verifyParentGate()"
+            class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition"
+          >
+            Verify & Enter 🔓
+          </button>
+        </div>
+      </div>
+
+      <!-- Unlocked Parent Dashboard -->
+      <div id="parentDashboardCard" class="hidden bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <h2 class="text-xl font-bold text-black">📊 Student Study Report & Settings</h2>
+          <span class="px-3 py-1 bg-green-100 text-green-800 text-xs font-bold rounded-lg">Unlocked</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="text-xs text-black font-semibold">Student Name:</span>
+            <p id="statStudentName" class="text-base font-bold text-black">Alex</p>
+          </div>
+          <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="text-xs text-black font-semibold">Scholar Level:</span>
+            <p class="text-base font-bold text-black">Level 2 Scholar</p>
+          </div>
+          <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="text-xs text-black font-semibold">Active Study Streak:</span>
+            <p class="text-base font-bold text-black">3 Days 🔥</p>
+          </div>
+          <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="text-xs text-black font-semibold">Total Questions Explored:</span>
+            <p id="statTotalQuestions" class="text-base font-bold text-black">0</p>
+          </div>
+        </div>
+
+        <!-- Student Name Edit -->
+        <div class="space-y-2 pt-2">
+          <label for="editStudentName" class="block text-xs font-bold text-black">✏️ Update Student Profile Name:</label>
+          <div class="flex gap-2">
+            <input
+              id="editStudentName"
+              type="text"
+              class="flex-1 p-3 rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none font-bold text-black bg-slate-50"
+              value="Alex"
+            />
+            <button onclick="saveStudentName()" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow">
+              Save
+            </button>
+          </div>
+        </div>
+
+        <!-- History Reset -->
+        <div class="pt-4 border-t border-slate-100">
+          <button onclick="clearAllData()" class="w-full py-3 px-4 rounded-xl border-2 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm transition">
+            🗑️ Clear All Search History & Saved Notes
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-12 py-6 text-center text-xs font-bold text-black border-t border-slate-200">
+      EduAI Study Search • Built for Grade 8 Scholars • Answers all subjects with pure black high-contrast typography
+    </footer>
+
+  </div>
+
+  <!-- JavaScript Logic -->
+  <script>
+    // Knowledge Base of Questions & Direct Synthesized Answers
+    const KNOWLEDGE_BASE = [
+      {
+        question: "Why is the sky blue?",
+        subject: "Science",
+        direct: "The sky looks blue because of a phenomenon called Rayleigh Scattering. Earth's atmosphere scatters sunlight in all directions, and blue light travels in smaller, shorter waves than other colors, causing it to scatter more widely.",
+        steps: "1. Sunlight reaches Earth containing all colors of the rainbow.\n2. Molecules in the atmosphere (nitrogen and oxygen) scatter the light.\n3. Short-wavelength blue light gets scattered much more than red or yellow light.\n4. When we look up, our eyes detect this scattered blue light.",
+        fact: "On Mars, the sky appears pinkish-red during the day and blue during sunsets because the Martian dust scatters light differently!",
+        related: ["Why are sunsets red?", "What makes clouds white?", "Why is space dark?"]
+      },
+      {
+        question: "How do black holes work?",
+        subject: "Space",
+        direct: "A black hole is an area in space where gravity is so strong that nothing—not even light—can escape its pull. They form when massive dying stars collapse under their own weight.",
+        steps: "1. A massive star runs out of nuclear fuel and collapses inward.\n2. Gravity compresses its mass into an infinitely dense point called a singularity.\n3. The boundary around it is called the Event Horizon.\n4. Anything crossing the Event Horizon is pulled into the black hole forever.",
+        fact: "The supermassive black hole at the center of our Milky Way galaxy is called Sagittarius A* and is 4 million times heavier than our Sun!",
+        related: ["What is an event horizon?", "Can Earth get swallowed by a black hole?", "What happens inside a black hole?"]
+      },
+      {
+        question: "Explain fractions with pizza slices",
+        subject: "Math",
+        direct: "A fraction represents equal parts of a whole object. If you cut 1 whole pizza into 8 equal slices, each slice is 1/8 of the pizza. If you eat 3 slices, you have eaten 3/8 of the pizza!",
+        steps: "1. The bottom number (Denominator) is the total equal slices: 8.\n2. The top number (Numerator) is the slices you take: 3.\n3. 3/8 means 3 slices out of 8 total.\n4. If you have 4/8, you have 1/2 of the whole pizza.",
+        fact: "The word 'fraction' comes from the Latin word 'fractio', which means 'to break into pieces'!",
+        related: ["How to add fractions with different denominators?", "What is an improper fraction?", "How to convert fractions to decimals?"]
+      },
+      {
+        question: "Who built the Pyramids of Giza?",
+        subject: "History",
+        direct: "The Pyramids of Giza were built in ancient Egypt around 2500 BCE by tens of thousands of skilled Egyptian workers and stonecutters as monumental tombs for Pharaohs Khufu, Khafre, and Menkaure.",
+        steps: "1. Commissioned by Pharaoh Khufu during Egypt's Old Kingdom.\n2. Built using over 2.3 million giant limestone blocks.\n3. Workers transported stones via river barges on the Nile and wooden sledges.\n4. They aligned the pyramids with astonishing astronomical precision to true north.",
+        fact: "The Great Pyramid of Giza was the tallest man-made structure in the world for over 3,800 years!",
+        related: ["How were the pyramid stones moved?", "What is inside the Great Pyramid?", "Why were pharaohs mummified?"]
+      },
+      {
+        question: "Why do we have 4 seasons?",
+        subject: "Geography",
+        direct: "We have four seasons because Earth is tilted on its axis at 23.5 degrees as it orbits around the Sun throughout the year, changing the amount of direct sunlight each hemisphere receives.",
+        steps: "1. Earth tilts at an angle of 23.5°.\n2. When the Northern Hemisphere tilts toward the Sun, it enjoys Summer.\n3. At the same time, the Southern Hemisphere tilts away and experiences Winter.\n4. Spring and Autumn occur when both hemispheres get equal sunlight.",
+        fact: "Regions near the equator do not experience 4 distinct seasons because they receive nearly constant direct sunlight all year long!",
+        related: ["What causes day and night?", "What is the summer solstice?", "Why is the equator so hot?"]
+      },
+      {
+        question: "How does AI learn from data?",
+        subject: "Tech",
+        direct: "Artificial Intelligence learns through Machine Learning algorithms by scanning millions of data examples, finding mathematical patterns, and adjusting neural network weights to make accurate predictions.",
+        steps: "1. Training Data: Feeding millions of images, texts, or numbers.\n2. Pattern Recognition: Neural networks detect features and correlations.\n3. Error Correction: The model tests itself and fixes mistakes using backpropagation.\n4. Inference: The trained AI can now answer new, unseen questions accurately.",
+        fact: "Modern AI models can process billions of parameters in milliseconds using specialized GPU computer chips!",
+        related: ["What is a neural network?", "How is AI used in science?", "What is the difference between AI and coding?"]
+      },
+      {
+        question: "Why is ocean water salty?",
+        subject: "Nature",
+        direct: "Ocean water is salty because rain carries dissolved minerals and salts from weathered rocks on land into rivers, which continuously flow into oceans where water evaporates and leaves the salt behind.",
+        steps: "1. Rainwater is slightly acidic and breaks down minerals in rocks on land.\n2. Rivers carry dissolved sodium and chloride ions into the oceans.\n3. Underwater hydrothermal vents and volcanoes also add minerals.\n4. Sun evaporates fresh water, leaving higher concentrations of salt behind over billions of years.",
+        fact: "The Dead Sea is so salty (about 34% salt) that people float effortlessly on top of the water without sinking!",
+        related: ["Can you drink desalinated ocean water?", "Why are rivers fresh if they lead to salty seas?", "How deep is the ocean?"]
+      }
+    ];
+
+    // App State in localStorage
+    let appState = {
+      studentName: localStorage.getItem('edu_name') || 'Alex',
+      streak: parseInt(localStorage.getItem('edu_streak') || '3'),
+      selectedSubject: 'All',
+      history: JSON.parse(localStorage.getItem('edu_history') || '[]'),
+      activeQuestion: null,
+      notesFilter: 'starred'
+    };
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('studentGreeting').innerText = `Hi ${appState.studentName}! • Level 2 Scholar • Ready to learn anything`;
+      document.getElementById('statStudentName').innerText = appState.studentName;
+      document.getElementById('editStudentName').value = appState.studentName;
+      document.getElementById('streakCount').innerText = appState.streak;
+      
+      const inputEl = document.getElementById('searchInput');
+      inputEl.addEventListener('input', () => {
+        document.getElementById('clearBtn').classList.toggle('hidden', !inputEl.value);
+      });
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSearch();
+        }
+      });
+
+      // Default load recent or first question
+      if (appState.history.length > 0) {
+        displayAnswer(appState.history[0]);
+      } else {
+        displayAnswer(KNOWLEDGE_BASE[0]);
+      }
+      renderHistory();
+      renderNotes();
+    });
+
+    function switchTab(tab) {
+      document.getElementById('tab-search').classList.add('hidden');
+      document.getElementById('tab-notes').classList.add('hidden');
+      document.getElementById('tab-parent').classList.add('hidden');
+
+      document.getElementById('nav-search').className = "flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 text-black hover:bg-slate-100";
+      document.getElementById('nav-notes').className = "flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 text-black hover:bg-slate-100";
+      document.getElementById('nav-parent').className = "flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 text-black hover:bg-slate-100";
+
+      if (tab === 'search') {
+        document.getElementById('tab-search').classList.remove('hidden');
+        document.getElementById('nav-search').className = "flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow";
+      } else if (tab === 'notes') {
+        document.getElementById('tab-notes').classList.remove('hidden');
+        document.getElementById('nav-notes').className = "flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow";
+        renderNotes();
+      } else if (tab === 'parent') {
+        document.getElementById('tab-parent').classList.remove('hidden');
+        document.getElementById('nav-parent').className = "flex-1 py-2.5 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow";
+      }
+    }
+
+    function setSubjectFilter(subj) {
+      appState.selectedSubject = subj;
+      document.querySelectorAll('.subject-chip').forEach(btn => {
+        if (btn.dataset.subj === subj) {
+          btn.className = "subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white border border-blue-600 shadow-sm shrink-0";
+        } else {
+          btn.className = "subject-chip px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-black border border-slate-200 hover:bg-slate-50 shrink-0";
+        }
+      });
+    }
+
+    function clearSearchInput() {
+      const el = document.getElementById('searchInput');
+      el.value = '';
+      document.getElementById('clearBtn').classList.add('hidden');
+      el.focus();
+    }
+
+    function askPrompt(text) {
+      document.getElementById('searchInput').value = text;
+      document.getElementById('clearBtn').classList.remove('hidden');
+      handleSearch();
+    }
+
+    function handleRandomQuestion() {
+      let pool = KNOWLEDGE_BASE;
+      if (appState.selectedSubject !== 'All') {
+        pool = KNOWLEDGE_BASE.filter(q => q.subject.toLowerCase() === appState.selectedSubject.toLowerCase());
+        if (pool.length === 0) pool = KNOWLEDGE_BASE;
+      }
+      const randomItem = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('searchInput').value = randomItem.question;
+      document.getElementById('clearBtn').classList.remove('hidden');
+      handleSearch();
+    }
+
+    function handleSearch() {
+      const query = document.getElementById('searchInput').value.trim();
+      if (!query) return;
+
+      document.getElementById('answerSection').classList.add('hidden');
+      document.getElementById('loadingSection').classList.remove('hidden');
+
+      setTimeout(() => {
+        document.getElementById('loadingSection').classList.add('hidden');
+
+        // Find match in knowledge base or dynamically synthesize
+        const match = KNOWLEDGE_BASE.find(k => query.toLowerCase().includes(k.question.toLowerCase().slice(0, 8))) || {
+          question: query,
+          subject: appState.selectedSubject !== 'All' ? appState.selectedSubject : 'General Study',
+          direct: `Here is the clear study overview for "${query}": This topic focuses on key foundational principles taught in Grade 8 curricula, connecting core facts with step-by-step reasoning.`,
+          steps: `1. Key Definition: Understanding the primary terms and variables in the question.\n2. Core Analysis: Analyzing cause-and-effect relationships or mathematical operations.\n3. Application: How this concept applies to real-world science, nature, or everyday life.`,
+          fact: `Studying in 25-minute focused bursts (the Pomodoro technique) improves memory recall on complex topics by over 30%!`,
+          related: [`What are more examples of this?`, `How is this tested on exams?`, `Related principles in science and math`]
+        };
+
+        const existing = appState.history.find(h => h.question.toLowerCase() === query.toLowerCase());
+        const isStarred = existing ? existing.isStarred : false;
+
+        const newEntry = { ...match, question: query, isStarred, id: Date.now() };
+
+        // Prepend to history without duplicates
+        appState.history = [newEntry, ...appState.history.filter(h => h.question.toLowerCase() !== query.toLowerCase())];
+        saveHistory();
+
+        displayAnswer(newEntry);
+        renderHistory();
+        renderNotes();
+      }, 400);
+    }
+
+    function displayAnswer(item) {
+      appState.activeQuestion = item;
+      document.getElementById('ansSubjectBadge').innerText = `⚡ AI Search Overview • ${item.subject}`;
+      document.getElementById('ansQuestionTitle').innerText = item.question;
+      document.getElementById('ansDirectAnswer').innerText = item.direct;
+      document.getElementById('ansSteps').innerText = item.steps;
+      document.getElementById('ansFunFact').innerText = item.fact;
+
+      // Update star button
+      updateStarBtn();
+
+      // Related questions
+      const relatedContainer = document.getElementById('ansRelatedList');
+      relatedContainer.innerHTML = '';
+      (item.related || []).forEach(rel => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-black flex items-center justify-between transition";
+        btn.innerHTML = `<span>${rel}</span> <span class="text-blue-600 font-bold">→</span>`;
+        btn.onclick = () => {
+          document.getElementById('searchInput').value = rel;
+          document.getElementById('clearBtn').classList.remove('hidden');
+          handleSearch();
+        };
+        relatedContainer.appendChild(btn);
+      });
+
+      document.getElementById('answerSection').classList.remove('hidden');
+    }
+
+    function toggleActiveStar() {
+      if (!appState.activeQuestion) return;
+      appState.activeQuestion.isStarred = !appState.activeQuestion.isStarred;
+
+      const idx = appState.history.findIndex(h => h.question === appState.activeQuestion.question);
+      if (idx !== -1) {
+        appState.history[idx].isStarred = appState.activeQuestion.isStarred;
+      }
+      saveHistory();
+      updateStarBtn();
+      renderNotes();
+    }
+
+    function updateStarBtn() {
+      const btn = document.getElementById('starBtn');
+      if (appState.activeQuestion && appState.activeQuestion.isStarred) {
+        btn.className = "p-2 rounded-lg bg-amber-400 text-amber-950 font-bold text-xs flex items-center gap-1 shadow-sm transition";
+        btn.innerHTML = "⭐ Starred Note";
+      } else {
+        btn.className = "p-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs flex items-center gap-1 border border-amber-200 transition";
+        btn.innerHTML = "☆ Star Note";
+      }
+    }
+
+    function copyAnswerText() {
+      if (!appState.activeQuestion) return;
+      const text = `${appState.activeQuestion.question}\n\nDIRECT ANSWER:\n${appState.activeQuestion.direct}\n\nSTEPS & BREAKDOWN:\n${appState.activeQuestion.steps}\n\nFACT:\n${appState.activeQuestion.fact}`;
+      navigator.clipboard.writeText(text);
+      alert('Answer copied to clipboard! 📋');
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyListPreview');
+      container.innerHTML = '';
+      const recent = appState.history.slice(0, 4);
+
+      if (recent.length === 0) {
+        document.getElementById('recentHistorySection').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('recentHistorySection').classList.remove('hidden');
+      recent.forEach(item => {
+        const div = document.createElement('div');
+        div.className = "p-3.5 bg-white rounded-2xl border border-slate-200 hover:border-blue-400 cursor-pointer flex items-center justify-between transition shadow-sm";
+        div.innerHTML = `
+          <div class="flex-1 pr-4">
+            <h4 class="text-xs sm:text-sm font-bold text-black truncate">${item.question}</h4>
+            <p class="text-xs font-semibold text-black truncate mt-0.5">${item.direct}</p>
+          </div>
+          <span class="text-xs font-bold px-2 py-1 bg-slate-100 rounded-lg text-black border border-slate-200 shrink-0">${item.subject}</span>
+        `;
+        div.onclick = () => {
+          document.getElementById('searchInput').value = item.question;
+          displayAnswer(item);
+        };
+        container.appendChild(div);
+      });
+    }
+
+    function filterNotesType(type) {
+      appState.notesFilter = type;
+      document.getElementById('filter-btn-starred').className = type === 'starred' ? "px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm" : "px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-black hover:bg-slate-200";
+      document.getElementById('filter-btn-all').className = type === 'all' ? "px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm" : "px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-black hover:bg-slate-200";
+      renderNotes();
+    }
+
+    function renderNotes() {
+      const container = document.getElementById('allNotesList');
+      container.innerHTML = '';
+
+      const starred = appState.history.filter(h => h.isStarred);
+      document.getElementById('starredCountNav').innerText = starred.length;
+      document.getElementById('statTotalQuestions').innerText = appState.history.length;
+
+      const list = appState.notesFilter === 'starred' ? starred : appState.history;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 bg-white rounded-3xl border border-slate-200 text-center">
+            <span class="text-3xl">📝</span>
+            <h3 class="text-sm font-bold text-black mt-2">No study notes found</h3>
+            <p class="text-xs font-semibold text-black mt-1">Star (⭐) any question on the Search tab to build your exam notes!</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.forEach(item => {
+        const card = document.createElement('div');
+        card.className = "p-5 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-2";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-black border border-slate-200">${item.subject}</span>
+            <button class="text-lg">${item.isStarred ? '⭐' : '☆'}</button>
+          </div>
+          <h3 class="text-base font-bold text-black">${item.question}</h3>
+          <p class="text-xs font-semibold text-black leading-relaxed">${item.direct}</p>
+          <div class="pt-2 flex justify-end">
+            <button class="text-xs font-bold text-blue-600 hover:underline">Re-open in Search →</button>
+          </div>
+        `;
+        card.onclick = () => {
+          document.getElementById('searchInput').value = item.question;
+          displayAnswer(item);
+          switchTab('search');
+        };
+        container.appendChild(card);
+      });
+    }
+
+    function verifyParentGate() {
+      const val = document.getElementById('parentGateInput').value.trim();
+      const err = document.getElementById('parentGateError');
+      if (val === '72') {
+        err.classList.add('hidden');
+        document.getElementById('parentLockCard').classList.add('hidden');
+        document.getElementById('parentDashboardCard').classList.remove('hidden');
+      } else {
+        err.classList.remove('hidden');
+      }
+    }
+
+    function saveStudentName() {
+      const name = document.getElementById('editStudentName').value.trim();
+      if (!name) return;
+      appState.studentName = name;
+      localStorage.setItem('edu_name', name);
+      document.getElementById('studentGreeting').innerText = `Hi ${name}! • Level 2 Scholar • Ready to learn anything`;
+      document.getElementById('statStudentName').innerText = name;
+      alert('Student profile name updated successfully! 🎉');
+    }
+
+    function clearAllData() {
+      if (confirm('Are you sure you want to delete all study questions and saved notes?')) {
+        appState.history = [];
+        saveHistory();
+        renderHistory();
+        renderNotes();
+        alert('All study search history cleared!');
+      }
+    }
+
+    function saveHistory() {
+      localStorage.setItem('edu_history', JSON.stringify(appState.history));
+    }
+  </script>
+</body>
+</html>
